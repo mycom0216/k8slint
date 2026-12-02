@@ -1,0 +1,27 @@
+{
+  "apiVersion": "batch/v1",
+  "kind": "CronJob",
+  "metadata": {"name": "nightly-report", "namespace": "monitoring"},
+  "spec": {
+    "schedule": "0 3 * * *",
+    "jobTemplate": {
+      "spec": {
+        "template": {
+          "spec": {
+            "restartPolicy": "OnFailure",
+            "containers": [
+              {
+                "name": "report",
+                "image": "python:latest",
+                "env": [
+                  {"name": "SECRET_KEY", "value": "FAKE_SECRET_xyz789"},
+                  {"name": "REPORT_DIR", "value": "/data"}
+                ]
+              }
+            ]
+          }
+        }
+      }
+    }
+  }
+}

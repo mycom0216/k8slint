@@ -1,0 +1,54 @@
+# 위험 예시: 일부러 여러 규칙을 위반한 가상의 레거시 API (비밀 값은 모두 가짜)
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: legacy-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: legacy-api
+  template:
+    metadata:
+      labels:
+        app: legacy-api
+    spec:
+      hostNetwork: true
+      volumes:
+        - name: docker-sock
+          hostPath:
+            path: /var/run/docker.sock
+      initContainers:
+        - name: wait-db
+          image: busybox:latest
+          resources:
+            requests:
+              cpu: 10m
+            limits:
+              cpu: 20m
+          securityContext:
+            runAsNonRoot: true
+      containers:
+        - name: api
+          image: nginx:latest
+          securityContext:
+            privileged: true
+          env:
+            - name: DB_PASSWORD
+              value: "hunter2-fake-password"
+            - name: API_TOKEN
+              value: FAKE_TOKEN_abc123
+            - name: LOG_LEVEL
+              value: debug
+        - name: sidecar
+          image: busybox
+          securityContext:
+            runAsNonRoot: false
+          resources:
+            requests:
+              cpu: 50m
+          readinessProbe:
+            exec:
+              command:
+                - cat
+                - /tmp/ready

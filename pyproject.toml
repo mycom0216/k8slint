@@ -1,0 +1,12 @@
+[project]
+name = "k8slint"
+version = "0.1.0"
+description = "K8sLint - 쿠버네티스 매니페스트 점검기 (표준 라이브러리만 사용)"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.scripts]
+k8slint = "k8slint.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
