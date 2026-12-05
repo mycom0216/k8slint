@@ -143,6 +143,7 @@ class ParserTest(unittest.TestCase):
     def test_line_without_colon_is_error(self):
         self.assertEqual(len(parse_yaml_stream("a: 1\nnot a mapping\n").errors), 1)
 
+    # 한 파일의 매니페스트 중 하나가 잘못돼도 다음 문서를 계속 검사한다. 대량 점검에서 한 오류가 다른 결과를 숨기지 않도록 한다.
     def test_bad_document_does_not_hide_others(self):
         r = parse_yaml_stream("a: 1\na: 2\n---\nb: 3\n")
         self.assertEqual(len(r.errors), 1)
@@ -248,6 +249,7 @@ class RuleTest(unittest.TestCase):
         self.assertEqual(rules_of(findings), ["KL011"])
         self.assertIn("app=b", findings[0].message)
 
+    # Service가 고르는 대상은 라벨 한 개만 맞는 Pod가 아니다. selector의 모든 키-값 조건이 맞아야 한다.
     def test_service_selector_needs_all_pairs(self):
         svc = "---\nkind: Service\nmetadata:\n  name: s\nspec:\n  selector:\n    app: a\n    tier: web\n"
         self.assertEqual(rules_of(lint(deploy() + svc)), ["KL011"])
