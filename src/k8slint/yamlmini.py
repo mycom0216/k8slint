@@ -48,6 +48,7 @@ class ParseResult:
     errors: list = field(default_factory=list)
 
 
+# 따옴표 내부의 #을 데이터로 보존한다. 따옴표 밖에서도 공백 뒤의 #만 인라인 주석으로 간주한다.
 def _strip_comment(s: str) -> str:
     quote = None
     i = 0
@@ -139,6 +140,7 @@ def _split_kv(text: str, no: int):
     return key, rest
 
 
+# 전처리는 빈 줄과 주석을 제거하되 원본 줄 번호를 보관한다. 이후 문서 파싱 실패를 실제 파일 줄에 연결할 수 있다.
 def _prepare(chunk: list) -> list:
     lines = []
     for no, raw in chunk:
@@ -255,6 +257,7 @@ _DOC_SEP = re.compile(r"^---\s*(#.*)?$")
 _DOC_END = re.compile(r"^\.\.\.\s*(#.*)?$")
 
 
+# 전체 파일 대신 문서 단위로 파싱한다. 제한된 문법 때문에 한 문서가 실패하더라도 그 뒤의 문서를 검사할 수 있다.
 def parse_yaml_stream(text: str) -> ParseResult:
     text = text.lstrip("﻿")
     chunks: list = []

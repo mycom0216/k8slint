@@ -45,6 +45,7 @@ def _list(v) -> list:
     return v if isinstance(v, list) else []
 
 
+# 리소스 종류에 따라 PodSpec 위치가 다르다. 공통 검사에 넘길 스펙과 라벨뿐 아니라 보고서에 쓸 원래 경로까지 돌려준다.
 def _pod_parts(kind: str, d: dict):
     if kind == "Pod":
         return _dict(d.get("spec")), _dict(_get(d, "metadata", "labels")), "spec"
@@ -116,6 +117,7 @@ def _check_workload(ctx: _Ctx, d: dict, podspec: dict, base: str) -> list:
                 out.append(ctx.make("KL003", f"컨테이너 '{cname}'의 이미지 '{image}'가 latest이거나 태그가 없습니다", f"{path}.image", cname))
 
             sc = _dict(c.get("securityContext"))
+            # 컨테이너의 명시 설정이 파드 기본값보다 우선한다. 둘 다 없다면 양수 사용자 ID인지 확인한다.
             if "runAsNonRoot" in sc:
                 nonroot = sc["runAsNonRoot"] is True
             elif "runAsNonRoot" in podsec:
@@ -128,6 +130,7 @@ def _check_workload(ctx: _Ctx, d: dict, podspec: dict, base: str) -> list:
             if sc.get("privileged") is True:
                 out.append(ctx.make("KL005", f"컨테이너 '{cname}'가 privileged: true 입니다", f"{path}.securityContext.privileged", cname))
 
+            # 한 번 실행되고 종료되는 init 컨테이너와 Job 계열에는 장기 실행 컨테이너용 프로브 점검을 적용하지 않는다.
             if not is_init and ctx.kind not in NO_PROBE_KINDS:
                 if not c.get("readinessProbe"):
                     out.append(ctx.make("KL006", f"컨테이너 '{cname}'에 readinessProbe가 없습니다", path, cname))
@@ -138,6 +141,7 @@ def _check_workload(ctx: _Ctx, d: dict, podspec: dict, base: str) -> list:
                 if not isinstance(env, dict) or "valueFrom" in env:
                     continue
                 value = env.get("value")
+                # 비밀로 보이는 환경 변수는 설정 여부만 지적한다. 값 자체를 출력하지 않아 점검 리포트에서 비밀이 복사되지 않는다.
                 if is_secret_env_name(env.get("name")) and value not in (None, ""):
                     out.append(ctx.make(
                         "KL012",
@@ -158,6 +162,7 @@ def _check_services(services: list, workloads: list) -> list:
         same_ns = [labels for ns, labels in workloads if ns == ctx.namespace]
         if not same_ns:
             continue  # 같은 네임스페이스의 워크로드가 입력에 없으면 검증할 수 없다
+        # Service는 selector의 모든 키/값과 일치하는 파드가 하나라도 있으면 연결할 수 있다. 다른 네임스페이스는 비교 대상이 아니다.
         matched = any(all(k in labels and str(labels[k]) == str(v) for k, v in sel.items()) for labels in same_ns)
         if not matched:
             out.append(ctx.make(

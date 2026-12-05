@@ -37,12 +37,14 @@ def analyze_files(paths: list):
             raise InputError(f"파일을 읽을 수 없습니다: {path} ({exc.strerror})") from exc
         except UnicodeDecodeError as exc:
             raise InputError(f"UTF-8 파일이 아닙니다: {path}") from exc
+        # 파일 유형을 확장자로 구분한다. 파싱 실패를 곧장 중단하지 않고 경고/오류를 지적으로 모아 나머지 문서까지 검사한다.
         is_json = path.lower().endswith(".json")
         result = parse_json_stream(text) if is_json else parse_yaml_stream(text)
         files_info.append({"path": path, "format": "json" if is_json else "yaml", "documents": len(result.docs)})
         entries.extend((path, doc) for doc in result.docs)
         findings.extend(issue_finding("KL900", path, w.document, w.line, w.message) for w in result.warnings)
         findings.extend(issue_finding("KL901", path, e.document, e.line, f"문서를 해석하지 못했습니다: {e.message}") for e in result.errors)
+    # 디렉터리 안의 서비스와 워크로드가 서로 다른 파일에 있어도 비교하도록 모든 문서를 모은 다음 규칙을 실행한다.
     findings.extend(analyze(entries))
     order = {p: i for i, p in enumerate(paths)}
     findings.sort(key=lambda f: (order[f.file], f.document, f.rule, f.path or ""))
@@ -72,6 +74,7 @@ def main(argv: list | None = None) -> int:
 
     report = build_report(files_info, findings)
     print(render_json(report) if args.format == "json" else render_md(report), end="\n" if args.format == "json" else "")
+    # 출력과 실패 기준은 별개다. 보고서를 먼저 내고 임계값 이상인 지적이 있을 때만 종료 코드 1로 CI에 알린다.
     if args.fail_on != "none":
         limit = RANK[args.fail_on.upper()]
         if any(RANK[f.severity] >= limit for f in findings):

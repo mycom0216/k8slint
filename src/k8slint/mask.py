@@ -8,5 +8,6 @@ SECRET_NAME_RE = re.compile(
 )
 
 
+# 이름만으로 민감 변수 후보를 분류하는 휴리스틱이다. 값이 진짜 비밀인지 판정하거나 값을 복호화하지 않는다.
 def is_secret_env_name(name: object) -> bool:
     return isinstance(name, str) and SECRET_NAME_RE.search(name) is not None

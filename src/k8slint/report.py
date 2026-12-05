@@ -7,6 +7,7 @@ from .model import SEVERITIES
 from .rules import RULES
 
 
+# 파일 정보와 지적 목록을 공통 보고서 모델로 모은다. JSON과 Markdown이 별도의 검사 규칙이나 집계를 갖지 않는다.
 def build_report(files: list, findings: list) -> dict:
     by_sev = {s: 0 for s in reversed(SEVERITIES)}
     by_rule: dict = {}
